@@ -1,0 +1,5 @@
+# Alt i ulaast/ kan læses af alle, hvis det kommer på GitHub
+/ulaast/
+kodeord*
+noegle*.json
+node_modules/
