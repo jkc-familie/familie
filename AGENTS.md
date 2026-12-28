@@ -27,9 +27,11 @@ Kræver Git og Node. Der skal ikke installeres andet.
 
 ## Hvad ligger hvor i `ulaast/`
 
-- `app/index.html`: siden, træet, kortet og personkortene. `bevaegelse`: Slægten i bevægelse. `fortaelling`: fortællingen og tidslinjen. `hvem`: ”Hvem er du?”. `fuld`: fuld skærm.
+- `app/index.html`: siden, træet, kortet og personkortene. `bevaegelse`: Slægten i bevægelse. `fortaelling`: fortællingen og tidslinjen. `hvem`: ”Hvem er du?”. `fuld`: fuld skærm. `telefon`: fanerne i bunden på telefonen, og vejledningen til at lægge siden på hjemmeskærmen.
 - `personer/<id>.json`: én fil pr. person. `blob/<id>.jpg`: billederne, som appen henter på `/_blob/<id>`.
 - `fund/`: nye oplysninger, der venter på kontrol.
+
+Uden for `ulaast/` ligger det, der gør siden til en app på telefonen: `app.webmanifest` (navn og ikoner), `i/` (ikonerne) og `sw.js` (gemmer de låste filer, så siden også åbner uden net). `sw.js` må aldrig gemme noget, der er låst op. Ændres dens måde at gemme på, så sæt tallet i `NAVN` én op.
 
 Siden, familien åbner, er `app.laast`. Den bygges kun, når der låses på `main`.
 
