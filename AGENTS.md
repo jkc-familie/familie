@@ -2,6 +2,8 @@
 
 Gælder Antigravity, ChatGPT/Codex, Claude og andre. Appen er på dansk og skal blive ved med at være det.
 
+Siden ligger på https://jkc-familie.github.io/familien/. Repoet hed `familie` indtil 28. december 2026.
+
 **Repoet er offentligt, så alt indhold skal være låst.** Koden til appen, personerne, billederne og teksterne ligger krypteret i `d/`. Du låser dem op i mappen `ulaast/`, retter dér, og låser igen. `ulaast/` kommer aldrig på GitHub.
 
 ## Sådan arbejder du
