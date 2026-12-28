@@ -1,7 +1,7 @@
 /* Låser siden op. Alt indhold ligger krypteret (AES-GCM) i mappen d/. Kodeordet laver en nøgle (PBKDF2), som åbner den egentlige nøgle.
    Når siden er låst op, skrives appen ind i dokumentet, og herfra får den sine data og billeder: /_blob/<id>, img/<navn>.jpg og de filer, den henter med fetch. */
 (()=>{
-const $=i=>document.getElementById(i),C=JSON.parse($('c').textContent),KEY='familie.noegle',un=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),net=window.fetch.bind(window);
+const $=i=>document.getElementById(i),C=JSON.parse($('c').textContent),KEY='familie.noegle',SKIFT='familie.skift',un=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),net=window.fetch.bind(window);
 const say=(t,e)=>{$('s').textContent=t;$('s').className=e?'e':''},stop=t=>{$('k').hidden=true;$('i').textContent=t};
 const mem={get(){try{return localStorage.getItem(KEY)}catch(e){return null}},set(v){try{v?localStorage.setItem(KEY,v):localStorage.removeItem(KEY)}catch(e){}}};
 if(!window.isSecureContext||!window.crypto?.subtle||!window.DecompressionStream||!window.CSS?.supports('color','light-dark(#000,#fff)'))return stop('Din browser er for gammel til at vise siden. Opdater telefonen eller computeren, eller prøv en anden enhed.');
@@ -63,7 +63,8 @@ function run(A){
   const no=()=>Promise.reject(Error('Siden kan kun læses')),db={collection:c=>({onSnapshot(f){queueMicrotask(()=>f(docs(A.data[c])));return()=>{}}}),doc:()=>({set:no,delete:no})};
   const downloads={async save({filename,data}){const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}};
   window.claude={use:async n=>({db,downloads})[n]??null};
-  window.slaegtenLaas=()=>{mem.set(null);location.reload()};
+  /* tilbage til kodeordet, for eksempel for at se den anden side af familien. Den gamle nøgle bliver liggende, til et nyt kodeord har virket */
+  window.slaegtenLaas=()=>{try{sessionStorage.setItem(SKIFT,'1')}catch(e){mem.set(null)}location.reload()};
 
   /* ikonet og navnet til hjemmeskærmen skal også stå i appens hoved */
   const hoved=[...document.querySelectorAll('[data-app]')].map(e=>e.outerHTML).join('\n');
@@ -78,7 +79,9 @@ $('k').onsubmit=async e=>{e.preventDefault();$('g').disabled=true;say('Åbner…
   catch(x){$('g').disabled=false;bad(x);$('p').select()}};
 /* telefonen husker nøglen og et mærke fra låsen. Mærket skifter kun med kodeordet, så efter et skift bliver der spurgt igen */
 const maerke=f=>(f==='app.laast'?C.laas:C.sider?.[f]||'').slice(0,12),husk=(f,raw)=>mem.set([f,btoa(String.fromCharCode(...raw)),maerke(f)].join(':'));
+let skift=false;try{skift=!!sessionStorage.getItem(SKIFT);sessionStorage.removeItem(SKIFT)}catch(e){}
 const old=mem.get();
-if(old){const p=old.split(':'),[f,n,mk]=p.length>1?p:['app.laast',old],nyt=mk&&mk!==maerke(f),frem=()=>{$('k').hidden=false;$('i').textContent='Siden er kun til familien. Skriv kodeordet, som du har fået.'},skiftet=()=>{mem.set(null);say('Kodeordet er blevet skiftet. Skriv det nye.',true)};
+if(old&&skift){$('i').textContent='Skriv kodeordet til den udgave, du vil se.';$('t').hidden=false;$('t').onclick=()=>location.reload()}
+else if(old){const p=old.split(':'),[f,n,mk]=p.length>1?p:['app.laast',old],nyt=mk&&mk!==maerke(f),frem=()=>{$('k').hidden=false;$('i').textContent='Siden er kun til familien. Skriv kodeordet, som du har fået.'},skiftet=()=>{mem.set(null);say('Kodeordet er blevet skiftet. Skriv det nye.',true)};
   if(nyt)skiftet();else{$('k').hidden=true;$('i').textContent='Åbner…';const raw=un(n);enter(f,raw).then(()=>mk||husk(f,raw)).catch(e=>{frem();wrong(e)?skiftet():bad(e)})}}
 })();
