@@ -2,9 +2,9 @@
 //   node laas.mjs "Kort besked"               låser, laver et commit og sender det. Beskeden kan læses af alle
 //   node laas.mjs "Kort besked" --send-ikke   det samme uden at sende
 //   node laas.mjs "Kort besked" --slet        når filer med vilje er fjernet fra ulaast/
-//   KODEORD='…' node laas.mjs "Nyt kodeord" --nyt-kodeord   kun Claude, på main
+//   KODEORD='…' node laas.mjs "Nyt kodeord" --nyt-kodeord   kun Claude, på main. Med --udgave=1 eller --udgave=2 er det kodeordet til én side af familien
 import fs from 'node:fs';import path from 'node:path';import {gzipSync} from 'node:zlib';import {execFileSync} from 'node:child_process';
-import {R,stop,sha,git,gitt,proev,pak,pakUd,navn,lokal,kildefiler,personer,tilstand,gemTilstand,flet,uafklaret,tjekFiler,tjekTekst,hentBlobs,forside,skrivForside,nytKodeord} from './skal/faelles.mjs';
+import {R,stop,sha,git,gitt,proev,pak,pakFil,harEgen,hentes,filNoegle,bundtNoegle,SIDER,pakUd,navn,lokal,kildefiler,personer,tilstand,gemTilstand,flet,uafklaret,tjekFiler,tjekTekst,hentBlobs,forside,skrivForside,nytKodeord} from './skal/faelles.mjs';import {udgave} from './skal/sider.mjs';
 const arg=process.argv.slice(2),t=tilstand(),k=t&&Buffer.from(t.noegle,'base64');
 
 /* ---------- git spørger her, før noget bliver gemt eller sendt ---------- */
@@ -31,21 +31,24 @@ function tjekPersoner(){
 
 /* ---------- siden, som familien åbner: app.laast. Den bygges kun på main, så grene ikke støder sammen ---------- */
 function stoerrelse(b){let i=2;while(i<b.length){if(b[i]!==255){i++;continue}const m=b[i+1];if(m>=0xc0&&m<=0xcf&&![0xc4,0xc8,0xcc].includes(m))return[b.readUInt16BE(i+7),b.readUInt16BE(i+5)];if(m===255||m>=0xd0&&m<=0xd9){i+=m===255?1:2;continue}i+=2+b.readUInt16BE(i+2)}return[4,3]}
-function byg(){
+function byg(c){
   const filer={},les=p=>fs.readFileSync(lokal(p)),tekst=p=>les(p).toString('utf8');
-  for(const p of kildefiler()){const m=/^blob\/([\da-f]{32})\.jpg$/.exec(p)?.[1]||/^app\/((?:img|fonts)\/[\w.-]+|[\w.-]+\.json|pdfmake\.min\.js)$/.exec(p)?.[1];if(!m)continue;
-    const n=navn(k,p);filer[m]=[n,...(p.endsWith('.jpg')?stoerrelse(les(p)):[0,0]),sha(fs.readFileSync(path.join(R,'d',n))).slice(0,8)]}
-  let html=tekst('app/index.html').replace(/<link rel="stylesheet" href="([\w-]+\.css)">/g,(m,f)=>`<style>\n${tekst('app/'+f)}\n</style>`)
-    .replace(/<script src="([\w-]+\.js)"(?: defer)?><\/script>/g,(m,f)=>`<script>\n${tekst('app/'+f).replace(/<\/script/gi,'<\\/script')}\n</script>`);
-  for(const m of html.matchAll(/<(?:script|link)[^>]*(?:src|href)="(?!f\/f\.css|data:)([^"]+)"/g))stop('Filen kan ikke komme med på siden: '+m[1]+'. Læg css- og js-filer direkte i ulaast/app/, og hent intet udefra.');
-  const ny=JSON.stringify({html,data:{people:personer(),story:{},leads:{}},filer}),F=path.join(R,'app.laast');
-  const z=gzipSync(ny,{level:9});if(fs.existsSync(F)&&proev(()=>pakUd(k,fs.readFileSync(F)).b.equals(z)))return;fs.writeFileSync(F,pak(k,'app.laast',z))}
+  for(const p of kildefiler()){const m=hentes(p);if(!m)continue;
+    const n=navn(k,p);filer[m]=[n,...(p.endsWith('.jpg')?stoerrelse(les(p)):[0,0]),sha(fs.readFileSync(path.join(R,'d',n))).slice(0,8),filNoegle(k,n).toString('base64')]}
+  /* ret kan ændre hver fil, før den sættes ind i siden */
+  const saml=ret=>{const html=ret('index.html',tekst('app/index.html')).replace(/<link rel="stylesheet" href="([\w-]+\.css)">/g,(m,f)=>`<style>\n${ret(f,tekst('app/'+f))}\n</style>`)
+    .replace(/<script src="([\w-]+\.js)"(?: defer)?><\/script>/g,(m,f)=>`<script>\n${ret(f,tekst('app/'+f)).replace(/<\/script/gi,'<\\/script')}\n</script>`);
+    for(const m of html.matchAll(/<(?:script|link)[^>]*(?:src|href)="(?!f\/f\.css|data:)([^"]+)"/g))stop('Filen kan ikke komme med på siden: '+m[1]+'. Læg css- og js-filer direkte i ulaast/app/, og hent intet udefra.');return html};
+  const gem=(f,indhold)=>{const n=bundtNoegle(k,f),F=path.join(R,f),z=gzipSync(JSON.stringify(indhold),{level:9});if(fs.existsSync(F)&&proev(()=>pakUd(n,fs.readFileSync(F)).b.equals(z)))return;fs.writeFileSync(F,pak(n,f,z))};
+  gem('app.laast',{html:saml((f,t)=>t),data:{people:personer(),story:{},leads:{}},filer});
+  for(const [nr,side] of Object.entries(SIDER)){const f=nr+'.laast';if(c.sider?.[f])gem(f,udgave({side,personer:personer(),filer,saml,tekst,valg:JSON.parse(tekst('sider.json'))}));else fs.rmSync(path.join(R,f),{force:true})}}
 function laas(){
   const findes=new Set();let n=0;
-  for(const p of kildefiler()){const f=navn(k,p),q=path.join(R,'d',f),b=fs.readFileSync(lokal(p));findes.add(f);if(fs.existsSync(q)&&pakUd(k,fs.readFileSync(q)).b.equals(b))continue;fs.writeFileSync(q,pak(k,p,b));n++}
+  for(const p of kildefiler()){const f=navn(k,p),q=path.join(R,'d',f),b=fs.readFileSync(lokal(p));findes.add(f);const g=fs.existsSync(q)&&fs.readFileSync(q);if(g&&pakUd(k,g,f).b.equals(b)&&(!hentes(p)||harEgen(k,g,f)))continue;fs.writeFileSync(q,pakFil(k,p,b));n++}
   for(const f of fs.readdirSync(path.join(R,'d')))if(!findes.has(f)){fs.unlinkSync(path.join(R,'d',f));n++}return n}
 
 /* ---------- lås, gem og send ---------- */
+const udg=/^--udgave=(.*)$/.exec(arg.find(a=>a.startsWith('--udgave='))||'')?.[1];if(udg!==undefined&&!SIDER[udg])stop('Udgaven er 1 eller 2.');
 if(arg.includes('--nyt-kodeord')&&!process.env.KODEORD)stop('Kodeordet skal stå i KODEORD.');
 const fjern=()=>send&&proev(()=>gitt('remote','get-url','origin'));
 for(let i=0;;i++){
@@ -54,11 +57,11 @@ for(let i=0;;i++){
       if(proev(()=>git('merge','-q','--ff-only',o))===null)stop('Grenen her og på GitHub er løbet hver sin vej. Spørg Claude.')}}
   ajour();tjekPersoner();const foer=gitt('rev-parse','HEAD'),flettes=t.flet;
   /* en fil, der er forsvundet ved et uheld, må ikke slette en person for alle */
-  const her=new Set(kildefiler().map(p=>navn(k,p))),vaek=fs.readdirSync(path.join(R,'d')).filter(f=>!her.has(f)).map(f=>pakUd(k,fs.readFileSync(path.join(R,'d',f))).p);
+  const her=new Set(kildefiler().map(p=>navn(k,p))),vaek=fs.readdirSync(path.join(R,'d')).filter(f=>!her.has(f)).map(f=>pakUd(k,fs.readFileSync(path.join(R,'d',f)),f).p);
   if(vaek.some(p=>!p.startsWith('fund/'))&&!arg.includes('--slet'))stop(`${vaek.length} filer mangler i ulaast/: ${vaek.slice(0,8).join(', ')}. Skal de slettes, så kør igen med --slet. Ellers hent dem med node laas-op.mjs --hent.`);
   if(flettes)git('merge','-q','-s','ours','--no-commit','--no-ff',flettes);
-  const n=laas(),c=arg.includes('--nyt-kodeord')?await nytKodeord(k,process.env.KODEORD):forside();
-  if(gren==='main'){byg();skrivForside(c)}
+  const n=laas(),c=arg.includes('--nyt-kodeord')?await nytKodeord(k,process.env.KODEORD,udg?udg+'.laast':'app.laast',forside()):forside();
+  if(gren==='main'){byg(c);skrivForside(c)}
   git('add','-A');
   if(!flettes&&proev(()=>git('diff','--cached','--quiet'))!==null){console.log('Der er intet nyt at gemme.')}
   else{try{execFileSync('git',['commit','-q','-m',besked],{cwd:R,stdio:['ignore','inherit','inherit']})}catch(e){stop('Git ville ikke gemme. Se beskeden ovenfor.')}t.commit=gitt('rev-parse','HEAD');delete t.flet;gemTilstand(t);console.log(`Låst og gemt på ${gren}: ${n} filer ændret.`)}

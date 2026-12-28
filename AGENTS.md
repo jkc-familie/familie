@@ -33,6 +33,8 @@ Kræver Git og Node. Der skal ikke installeres andet.
 
 Siden, familien åbner, er `app.laast`. Den bygges kun, når der låses på `main`.
 
+`1.laast` og `2.laast` er udgaver til hver sin side af familien, hver med sit kodeord. `skal/sider.mjs` laver dem ud fra de samme filer og udelader den anden sides personer, tekster og billeder. `ulaast/sider.json` siger, hvilke ord og afsnit der ikke må med. Nævner koden personer fra den ene side, så sæt den mellem `/*{r*/` og `/*r}*/` (fars side) eller `/*{b*/` og `/*b}*/` (mors side), eller læg den i de lister, der allerede er der.
+
 ## Kun Claude
 
 **Lægge personer ind.** Det sker direkte på `main`. Flere kan skrive på samme tid, fordi hver person har sin egen fil.
@@ -45,3 +47,7 @@ Siden, familien åbner, er `app.laast`. Den bygges kun, når der låses på `mai
 **Samle en gren.** På et ajourført `main`: `git fetch`, `node laas-op.mjs --flet origin/<gren>`, prøv appen, og kør `node laas.mjs "Samlet: <emne>"`. Åbne filer, som grenen har ændret, kommer ikke med af sig selv.
 
 **Skifte kodeord.** `KODEORD='…' node laas.mjs "Nyt kodeord" --nyt-kodeord` på `main`. Det låser ikke noget ude, som nogen allerede har hentet.
+
+Med `--udgave=1` (fars side) eller `--udgave=2` (mors side) er det kodeordet til den udgave.
+
+**Når en udgave til én side stopper.** `node laas.mjs` på `main` stopper, hvis en udgave nævner den anden side, og viser hvor. Ret teksten, eller tilføj ordet eller afsnittet i `ulaast/sider.json`. En sætning med et ord fra listen `ord` udelades af sig selv i personernes tekster.

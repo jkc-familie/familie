@@ -6,7 +6,7 @@
 import fs from 'node:fs';import path from 'node:path';import {createInterface} from 'node:readline/promises';
 import {R,U,stop,gitt,git,proev,aabn,pakUd,ordNoegle,forside,tilstand,gemTilstand,flet,uafklaret,lokal} from './skal/faelles.mjs';
 const arg=process.argv.slice(2),head=gitt('rev-parse','HEAD');let t=tilstand();
-if(gitt('status','--porcelain','--','d','app.laast'))stop('De låste filer er ændret uden om scriptet. Kør git checkout -- d app.laast, og prøv igen.');
+if(gitt('status','--porcelain','--untracked-files=no','--','d','*.laast'))stop('De låste filer er ændret uden om scriptet. Kør git checkout -- d "*.laast", og prøv igen.');
 if(arg.includes('--forfra')){fs.rmSync(U,{recursive:true,force:true});if(t)t={noegle:t.noegle}}
 let k=t&&Buffer.from(t.noegle,'base64');
 if(!k){
@@ -20,17 +20,17 @@ for(const n of['pre-commit','commit-msg','pre-push'])fs.writeFileSync(path.join(
 
 const meld=(r,hvad)=>{if(r.uenige.length)stop(`${r.uenige.length} filer er rettet begge steder og kan ikke samles af sig selv: ${r.uenige.slice(0,8).map(p=>'ulaast/'+p).join(', ')}. Den anden udgave ligger ved siden af som .deres. Saml dem i hånden, og slet .deres-filen.`);console.log(`${hvad}: ${r.n} filer ændret i ulaast/.`)};
 if(!t?.commit){
-  let n=0;for(const f of fs.readdirSync(path.join(R,'d'))){const {p,b}=pakUd(k,fs.readFileSync(path.join(R,'d',f)));const q=lokal(p);fs.mkdirSync(path.dirname(q),{recursive:true});fs.writeFileSync(q,b);n++}
+  let n=0;for(const f of fs.readdirSync(path.join(R,'d'))){const {p,b}=pakUd(k,fs.readFileSync(path.join(R,'d',f)),f);const q=lokal(p);fs.mkdirSync(path.dirname(q),{recursive:true});fs.writeFileSync(q,b);n++}
   gemTilstand({noegle:k.toString('base64'),commit:head});console.log(`Låst op: ${n} filer ligger i ulaast/. Se appen med node vis.mjs.`)}
 else{
   if(uafklaret().length)stop('Saml først disse i hånden, og slet .deres-filerne: '+uafklaret().join(', '));
   if(t.commit!==head){if(!proev(()=>git('cat-file','-e',t.commit+'^{commit}')))stop('Repoets historik er skiftet ud. Gem dine rettelser et andet sted, og kør node laas-op.mjs --forfra.');
     const r=flet(k,t.commit,head);t.commit=head;gemTilstand(t);meld(r,'Hentet ind')}
   else if(!arg.includes('--flet'))console.log('ulaast/ er allerede ajour.')}
-if(arg.includes('--hent')){let n=0;for(const f of fs.readdirSync(path.join(R,'d'))){const {p,b}=pakUd(k,fs.readFileSync(path.join(R,'d',f)));if(!fs.existsSync(lokal(p))){fs.mkdirSync(path.dirname(lokal(p)),{recursive:true});fs.writeFileSync(lokal(p),b);n++}}console.log(n+' manglende filer er hentet igen.')}
+if(arg.includes('--hent')){let n=0;for(const f of fs.readdirSync(path.join(R,'d'))){const {p,b}=pakUd(k,fs.readFileSync(path.join(R,'d',f)),f);if(!fs.existsSync(lokal(p))){fs.mkdirSync(path.dirname(lokal(p)),{recursive:true});fs.writeFileSync(lokal(p),b);n++}}console.log(n+' manglende filer er hentet igen.')}
 const i=arg.indexOf('--flet');
 if(i>=0){t=tilstand();if(t.flet)stop('En anden gren er ved at blive samlet. Afslut den med node laas.mjs "besked".');
   const c=proev(()=>gitt('rev-parse','--verify',arg[i+1]+'^{commit}'));if(!c)stop('Grenen findes ikke: '+arg[i+1]);
-  const aabne=git('diff','--no-renames','--name-only',gitt('merge-base',head,c),c).toString().split('\n').filter(f=>f&&!f.startsWith('d/')&&f!=='app.laast');
+  const aabne=git('diff','--no-renames','--name-only',gitt('merge-base',head,c),c).toString().split('\n').filter(f=>f&&!f.startsWith('d/')&&!f.endsWith('.laast'));
   if(aabne.length)console.log('OBS: grenen ændrer også åbne filer. De tages IKKE med, så se dem igennem, og ret dem selv: '+aabne.join(', '));
   const r=flet(k,gitt('merge-base',head,c),c);t.flet=c;gemTilstand(t);meld(r,'Samlet')}

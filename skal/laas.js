@@ -12,27 +12,26 @@ const plain=s=>s.normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase();
 async function fromWord(w){
   const b=await crypto.subtle.importKey('raw',new TextEncoder().encode(plain(w)),'PBKDF2',false,['deriveKey']);
   const k=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:un(C.salt),iterations:C.n},b,{name:'AES-GCM',length:256},false,['decrypt']);
-  return new Uint8Array(await open(k,un(C.laas)))}
+  /* et kodeord åbner enten hele appen eller udgaven til én side af familien */
+  let no;for(const [f,l] of Object.entries({'app.laast':C.laas,...C.sider}))try{return[f,new Uint8Array(await open(k,un(l)))]}catch(e){no=e}throw no}
 
-let key;const later=ms=>new Promise(y=>setTimeout(y,ms));
+const later=ms=>new Promise(y=>setTimeout(y,ms));
 /* bag ? står en version, der skifter med indholdet, så en fil, browseren har i forvejen, er altid den rigtige */
-async function file(u,cache='force-cache'){
+async function file(u,key,cache='force-cache'){
   for(let i=0;;i++){let r;try{r=await net(u,{cache})}catch(e){if(i>2)throw Error('net');await later(600*(i+1));continue}
     if(r.ok){const b=new Uint8Array(await open(key,new Uint8Array(await r.arrayBuffer())));return b.subarray(2+b[0]*256+b[1])} /* først står filens sti */
     if(r.status===404)throw Error('404');if(i>2)throw Error('net');await later(600*(i+1))}}
 const unzip=async b=>new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
 
-async function enter(raw){
-  key=await aes(raw,['decrypt']);
-  run(JSON.parse(await unzip(await file('app.laast','no-cache'))))}
+async function enter(f,raw){run(JSON.parse(await unzip(await file(f,await aes(raw,['decrypt']),'no-cache'))))}
 
 /* ---------- appen ---------- */
 function run(A){
-  const F=A.filer,urls={},wait={},name=u=>{const m=/^\/_blob\/([\w-]+)$/.exec(u)||/^(?:\.\/)?((?:img|fonts)\/[\w.-]+|[\w.-]+\.(?:json|js))$/.exec(u);return m&&Object.hasOwn(F,m[1])?m[1]:null};
+  const F=A.filer,T=A.tekst||{},urls={},wait={},name=u=>{const m=/^\/_blob\/([\w-]+)$/.exec(u)||/^(?:\.\/)?((?:img|fonts)\/[\w.-]+|[\w.-]+\.(?:json|js))$/.exec(u);return m&&(Object.hasOwn(F,m[1])||Object.hasOwn(T,m[1]))?m[1]:null};
   let busy=0;const line=[],next=()=>{while(busy<10&&line.length){busy++;line.pop()()}};
   const slot=f=>new Promise((y,n)=>{line.push(()=>f().then(y,n).finally(()=>{busy--;next()}));next()});
   const type=n=>/\.json$/.test(n)?'application/json':/\.js$/.test(n)?'text/javascript':/\.ttf$/.test(n)?'font/ttf':'image/jpeg';
-  const get=n=>slot(()=>file(`d/${F[n][0]}?${F[n][3]}`)),url=n=>urls[n]?Promise.resolve(urls[n]):wait[n]??=get(n).then(b=>urls[n]=URL.createObjectURL(new Blob([b],{type:type(n)}))).finally(()=>delete wait[n]);
+  const get=n=>Object.hasOwn(T,n)?Promise.resolve(new TextEncoder().encode(T[n])):slot(async()=>file(`d/${F[n][0]}?${F[n][3]}`,await aes(un(F[n][4]),['decrypt']))),url=n=>urls[n]?Promise.resolve(urls[n]):wait[n]??=get(n).then(b=>urls[n]=URL.createObjectURL(new Blob([b],{type:type(n)}))).finally(()=>delete wait[n]);
   /* en gennemsigtig plads i billedets rigtige størrelse, til billedet er hentet */
   const hold=n=>`data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='${F[n][1]}' height='${F[n][2]}'/%3E`;
   const marks=h=>String(h).replace(/(\s)src="(\/_blob\/[^"]+|img\/[^"]+)"/g,(a,s,u)=>{const n=name(u);return n?urls[n]?`${s}src="${urls[n]}"`:`${s}src="${hold(n)}" data-fs="${n}"`:a});
@@ -65,9 +64,9 @@ function run(A){
 const wrong=e=>e?.name==='OperationError',bad=e=>say(wrong(e)?'Det kodeord passer ikke. Prøv igen.':'Siden kunne ikke hentes. Tjek forbindelsen, og prøv igen.',true);
 $('v').onclick=()=>{const s=$('p').type==='password';$('p').type=s?'text':'password';$('v').textContent=s?'Skjul':'Vis';$('v').setAttribute('aria-pressed',s);$('p').focus()};
 $('k').onsubmit=async e=>{e.preventDefault();$('g').disabled=true;say('Åbner…');
-  try{const raw=await fromWord($('p').value);mem.set($('h').checked?btoa(String.fromCharCode(...raw)):null);await enter(raw)}
+  try{const [f,raw]=await fromWord($('p').value);mem.set($('h').checked?f+':'+btoa(String.fromCharCode(...raw)):null);await enter(f,raw)}
   catch(x){$('g').disabled=false;bad(x);$('p').select()}};
 const old=mem.get();
-if(old){$('k').hidden=true;$('i').textContent='Åbner…';enter(un(old)).catch(e=>{$('k').hidden=false;$('i').textContent='Siden er kun til familien. Skriv kodeordet, som du har fået.';
+if(old){$('k').hidden=true;$('i').textContent='Åbner…';const m=/^(?:([\w.]+):)?(.*)$/.exec(old);enter(m[1]||'app.laast',un(m[2])).catch(e=>{$('k').hidden=false;$('i').textContent='Siden er kun til familien. Skriv kodeordet, som du har fået.';
   if(wrong(e)){mem.set(null);say('Kodeordet er blevet skiftet. Skriv det nye.',true)}else bad(e)})}
 })();
