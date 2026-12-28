@@ -55,6 +55,7 @@ export function udgave({side,personer:P,filer,saml,tekst,valg}){
       {const g=s;s=s.replace(/const evs=\(\)=>\{.*\};/,'const evs=()=>EVENTS;');if(s===g)stop('evs findes ikke længere i app/index.html. Ret skal/sider.mjs.')}
       /* et afsnit, der kun handler om den anden side, bliver stående tomt, for koden regner med, at pladsen er der */
       for(const [k,ny] of Object.entries(V.afsnit)){let n=0;s=s.replace(new RegExp(`(<section class="${k}[^>]*>)([\\s\\S]*?)(</section>)`),(m,a,b,c)=>{n++;return a+(ny??b.replace(/<style>[\s\S]*?<\/style>/g,'').replace(/\s(src|href|data-id|aria-label|data-jens|data-kin)="[^"]*"/g,'').replace(/>[^<]+/g,'>'))+c});if(!n)stop(`Afsnittet ${k} findes ikke længere i app/index.html. Ret ulaast/sider.json.`)}
+      s=s.replace(side==='r'?/<p class="kunK">[\s\S]*?<\/p>/g:/<p class="kunC">[\s\S]*?<\/p>/g,'');
       return kommentarer(s).replace(/<!--[\s\S]*?-->/g,'').replace('<body>',()=>`<body>\n<script>window.SLAEGT_SIDE='${side}'</script>`)}
     if(fil==='hvem.js'){s=skift(s,'TOLD',noegler,fil);s=skift(s,'HOMES',l=>l.filter(x=>min(x[0])),fil)}
     if(fil==='bevaegelse.js'){s=skift(s,'HOMES',o=>Object.fromEntries(Object.entries(o).map(([n,l])=>[n,liste(l)]).filter(x=>x[1])),fil);s=skift(s,'SEEN',noegler,fil);
