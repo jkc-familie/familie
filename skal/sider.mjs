@@ -24,12 +24,20 @@ export function udgave({side,personer:P,filer,saml,tekst,valg}){
   const saetninger=s=>s.split(/(?<=[^\s\d.][.!?][”)]?)(?<!\b(?:ca|nr|f|d|s|bl|kgl|St|Sr|Hr|jf|fol)\.)[ ](?=[A-ZÆØÅ”0-9])/),rens=(s,ud=[])=>ramt(s)||ud.length?s.split('\n\n').filter(a=>!ud.some(u=>a.includes(u))).map(a=>saetninger(a).filter(q=>!ramt(q)).join(' ')).filter(Boolean).join('\n\n'):s;
   const noegler=o=>Object.fromEntries(Object.entries(o).filter(([i])=>min(i))),liste=s=>s.split(' ').filter(t=>min(t.split(':')[0])).join(' ');
 
+  /* svigerforældrene er med på træet, ligesom de andre partneres forældre, men deres egen slægt er ikke. Deres kort har sin egen liste over ord */
+  const gaest=V.med||[],med=i=>ind(i)||gaest.includes(i),ord2=(V.medOrd||[]).map(x=>new RegExp(x)),byt=(i,s)=>(V.byt?.[i]||[]).reduce((s,[a,b])=>s.replace(a,()=>b),s);
   /* ---------- personerne ---------- */
   const folk={};
+  for(const i of gaest){if(!P[i])stop(`${i} står under med i ulaast/sider.json, men findes ikke.`);
+    const p=structuredClone(P[i]),nej=s=>ord2.some(r=>r.test(s)),uden=x=>JSON.stringify({...x,by:'',lic:''});
+    for(const f in p)if(f==='note')p.note=byt(i,p.note).split('\n\n').map(a=>saetninger(a).filter(q=>!nej(q)).join(' ')).filter(Boolean).join('\n\n');
+      else if(Array.isArray(p[f]))p[f]=p[f].map(x=>x&&x.t&&f==='pics'?{...x,t:byt(i,x.t)}:x).filter(x=>!nej(uden(x)));else if(f==='led')p.led={};
+    folk[i]=p}
   for(const i in P)if(ind(i)){const p=structuredClone(P[i]);for(const f in p){
+      if(typeof p[f]==='string'&&f!=='name')p[f]=byt(i,p[f]);else if(f==='pics')p.pics=p.pics.map(x=>x.t?{...x,t:byt(i,x.t)}:x);
       if(f==='name')continue;if(typeof p[f]==='string')p[f]=rens(p[f],f==='note'?V.udelad?.[i]:[]);
       else if(Array.isArray(p[f]))p[f]=p[f].filter(x=>!ramt(JSON.stringify(x)));
-      else if(f==='led')p.led=Object.fromEntries(Object.entries(p.led).filter(([q])=>ind(q)).map(([q,l])=>[q,{...l,...(l.w?{w:rens(l.w)}:{})}]))}
+      else if(f==='led')p.led=Object.fromEntries(Object.entries(p.led).filter(([q])=>med(q)).map(([q,l])=>[q,{...l,...(l.w?{w:rens(l.w)}:{}),...(l.src&&ramt(JSON.stringify(l.src))?{src:undefined}:{})}]))}
     folk[i]=p}
 
   /* ---------- fortællingen, historierne og arbejdet ---------- */
@@ -41,15 +49,16 @@ export function udgave({side,personer:P,filer,saml,tekst,valg}){
   const json={'fortaelling.json':JSON.stringify(F),'arbejde.json':JSON.stringify(noegler(JSON.parse(tekst('app/arbejde.json'))))};
 
   /* ---------- koden ---------- */
+  const kort=o=>Object.fromEntries(Object.entries(o).filter(([i])=>min(i)||gaest.includes(i)));
   const stopsteder=l=>l.map(s=>[s[0],s[1],rens(s[2]),s[3].filter(min)]).filter(s=>s[2]&&s[3].length);
   const ret=(fil,s)=>{
     /* kode mellem {r og r} kommer kun med på fars side, og med b kun på mors */
     s=s.replace(/\/\*\{([rb])\*\/([\s\S]*?)\/\*\1\}\*\//g,(m,a,x)=>a===side?x:'');
     if(fil.endsWith('.css'))return s.replace(/\/\*[\s\S]*?\*\//g,'');
     if(fil==='index.html'){
-      const ejere={};s=skift(s,'IMG',o=>{for(const i in o)for(const k of o[i])(ejere[k]??=[]).push(i);return noegler(o)},fil);
-      const album=o=>Object.fromEntries(Object.entries(o).filter(([k])=>ejere[k]?.some(min)));
-      for(const n of['PIC','RES','STAR'])s=skift(s,n,noegler,fil);for(const n of['ALBUM','SHORT'])s=skift(s,n,album,fil);
+      const ejere={};s=skift(s,'IMG',o=>{for(const i of gaest)if(o[i])o[i]=o[i].filter(k=>!V.udenAlbum?.includes(k));for(const i in o)for(const k of o[i])(ejere[k]??=[]).push(i);return kort(o)},fil);
+      const album=o=>Object.fromEntries(Object.entries(o).filter(([k])=>ejere[k]?.some(i=>min(i)||gaest.includes(i))));
+      s=skift(s,'PIC',kort,fil);for(const n of['RES','STAR'])s=skift(s,n,noegler,fil);s=skift(s,'ALBUM',o=>Object.fromEntries(Object.entries(album(o)).map(([k,t])=>[k,byt('album',t)])),fil);s=skift(s,'SHORT',album,fil);
       s=skift(s,'BOOKLETS',o=>side==='b'?o:{},fil);s=skift(s,'EVENTS',l=>l.filter(e=>e[2]||new RegExp(V.begivenheder).test(e[1])),fil);
       s=skift(s,'ROUTES',l=>l.map(r=>({...r,s:stopsteder(r.s)})).filter(r=>r.s.some(x=>x[3].some(i=>hvor[i]===side))&&!V.rejser?.includes(r.k)),fil);
       {const g=s;s=s.replace(/const evs=\(\)=>\{.*\};/,'const evs=()=>EVENTS;');if(s===g)stop('evs findes ikke længere i app/index.html. Ret skal/sider.mjs.')}

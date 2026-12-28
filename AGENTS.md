@@ -37,7 +37,7 @@ Uden for `ulaast/` ligger det, der gør siden til en app på telefonen: `app.web
 
 Siden, familien åbner, er `app.laast`. Den bygges kun, når der låses på `main`.
 
-`1.laast` og `2.laast` er udgaver til hver sin side af familien, hver med sit kodeord. `skal/sider.mjs` laver dem ud fra de samme filer og udelader den anden sides personer, tekster og billeder. `ulaast/sider.json` siger, hvilke ord og afsnit der ikke må med. Nævner koden personer fra den ene side, så sæt den mellem `/*{r*/` og `/*r}*/` (fars side) eller `/*{b*/` og `/*b}*/` (mors side), eller læg den i de lister, der allerede er der.
+`1.laast` og `2.laast` er udgaver til hver sin side af familien, hver med sit kodeord. `skal/sider.mjs` laver dem ud fra de samme filer og udelader den anden sides personer, tekster og billeder. `med` er de få fra den anden side, der alligevel er med på træet, uden deres egen slægt; `byt` og `medOrd` retter deres kort til. `ulaast/sider.json` siger, hvilke ord og afsnit der ikke må med. Nævner koden personer fra den ene side, så sæt den mellem `/*{r*/` og `/*r}*/` (fars side) eller `/*{b*/` og `/*b}*/` (mors side), eller læg den i de lister, der allerede er der.
 
 ## Kun Claude
 
