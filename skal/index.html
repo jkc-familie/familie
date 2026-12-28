@@ -2,17 +2,24 @@
 <html lang="da">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow,noarchive,noimageindex">
 <meta name="referrer" content="no-referrer">
 <title>Slægten</title>
-<link rel="icon" href="data:,">
+<!-- det, telefonen skal bruge, når siden lægges på hjemmeskærmen. laas.js flytter mærkerne med data-app over i appen -->
+<link data-app rel="icon" href="i/ikon-192.png">
+<link data-app rel="apple-touch-icon" href="i/ikon-180.png">
+<link data-app rel="manifest" href="app.webmanifest">
+<meta data-app name="mobile-web-app-capable" content="yes">
+<meta data-app name="apple-mobile-web-app-title" content="Slægten">
+<meta data-app name="theme-color" media="(prefers-color-scheme:light)" content="#ffffff">
+<meta data-app name="theme-color" media="(prefers-color-scheme:dark)" content="#0c1826">
 <link rel="stylesheet" href="f/f.css">
 <style>
 :root{color-scheme:light dark;--ink:#10222f;--page:#fff;--sky:#8fbfe0;--red:#c8102e}
 @media(prefers-color-scheme:dark){:root{--ink:#eef4f8;--page:#0f2036;--sky:#0b1734;--red:#ff5c6c}}
 *{box-sizing:border-box}[hidden]{display:none!important}
-body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:24px max(16px,4vw);background:var(--sky);color:var(--ink);font:18px/1.45 "Familjen Grotesk",system-ui,sans-serif}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:max(24px,env(safe-area-inset-top)) max(16px,4vw,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(16px,4vw,env(safe-area-inset-left));background:var(--sky);color:var(--ink);font:18px/1.45 "Familjen Grotesk",system-ui,sans-serif}
 main{width:100%;max-width:440px;padding:32px 28px 28px;border-radius:22px;background:var(--page)}
 h1{margin:0 0 10px;font:600 54px/1 "Grenze Gotisch",serif}
 p{margin:0}form{display:grid;gap:14px;margin-top:22px}

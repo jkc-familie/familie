@@ -52,7 +52,7 @@ export function flet(k,base,deres){
 export const uafklaret=()=>kildefiler().filter(p=>p.endsWith('.deres'));
 
 /* ---------- tjek: intet ulåst må komme med ---------- */
-const AABNE=/^(index\.html|README\.md|AGENTS\.md|laas\.mjs|laas-op\.mjs|vis\.mjs|\.nojekyll|\.gitignore|\.gitattributes|skal\/(index\.html|laas\.js|faelles\.mjs|sider\.mjs)|f\/(f\.css|[\w-]+\.woff2))$/;
+const AABNE=/^(index\.html|README\.md|AGENTS\.md|laas\.mjs|laas-op\.mjs|vis\.mjs|\.nojekyll|\.gitignore|\.gitattributes|skal\/(index\.html|laas\.js|faelles\.mjs|sider\.mjs)|f\/(f\.css|[\w-]+\.woff2)|sw\.js|app\.webmanifest|i\/(ikon|maske)-\d+\.png)$/;
 const BUNDT=/^(app|[12])\.laast$/;
 /* siderne: hele appen, og en udgave til hver side af familien (1 = fars, 2 = mors) med sin egen nøgle. Hver af dem har sit eget kodeord */
 export const SIDER={1:'r',2:'b'},bundtNoegle=(k,f)=>f==='app.laast'?k:under(k,'side:'+f);
@@ -62,7 +62,7 @@ export function tjekFiler(filer,k){
   const N=navne(),hem=[k.toString('base64'),k.toString('hex')];
   for(const [p,b] of filer){
     if(BUNDT.test(p)||p.startsWith('d/')){let x;const d=p.startsWith('d/');try{x=d?pakUd(k,b,p.slice(2)):pakUd(bundtNoegle(k,p),b)}catch(e){stop(p+' er ikke låst med sidens nøgle.')}if(d&&navn(k,x.p)!==p.slice(2))stop(p+' har et forkert navn.')}
-    else if(!p.endsWith('.woff2')){const t=b.toString('utf8');if(hem.some(h=>t.includes(h)))stop('Nøglen står læsbart i '+p);tjekTekst(t,p,N)}}}
+    else if(!/\.(woff2|png)$/.test(p)){const t=b.toString('utf8');if(hem.some(h=>t.includes(h)))stop('Nøglen står læsbart i '+p);tjekTekst(t,p,N)}}}
 export const navne=()=>fs.existsSync(lokal('personer'))?[...new Set(Object.values(personer()).map(p=>p.name).filter(n=>n?.includes(' ')&&n.length>9))]:[];
 export function tjekTekst(t,hvor,N=navne()){if(N.some(n=>t.includes(n)))stop('Et navn fra slægten står læsbart i '+hvor+'. Alt uden for ulaast/, også beskeder og grennavne, kan læses af alle.')}
 /* oid'er fra git til [sti, indhold] */

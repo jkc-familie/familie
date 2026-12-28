@@ -25,6 +25,14 @@ const unzip=async b=>new Response(new Blob([b]).stream().pipeThrough(new Decompr
 
 async function enter(f,raw){run(JSON.parse(await unzip(await file(f,await aes(raw,['decrypt']),'no-cache'))))}
 
+/* ---------- som app på telefonen ---------- */
+/* Android spørger her, om siden må installeres. Appen bruger svaret i sin egen knap (telefon.js) */
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.slaegtInstal=e});
+/* sw.js gemmer de låste filer, så siden også kan åbnes uden net */
+const sw=navigator.serviceWorker;
+function gemmer(){sw?.ready.then(r=>later(4000).then(()=>r.active?.postMessage({gem:performance.getEntriesByType('resource').map(e=>e.name)}))).catch(()=>{})}
+sw?.register('sw.js').catch(()=>{});
+
 /* ---------- appen ---------- */
 function run(A){
   const F=A.filer,T=A.tekst||{},urls={},wait={},name=u=>{const m=/^\/_blob\/([\w-]+)$/.exec(u)||/^(?:\.\/)?((?:img|fonts)\/[\w.-]+|[\w.-]+\.(?:json|js))$/.exec(u);return m&&(Object.hasOwn(F,m[1])||Object.hasOwn(T,m[1]))?m[1]:null};
@@ -57,16 +65,20 @@ function run(A){
   window.claude={use:async n=>({db,downloads})[n]??null};
   window.slaegtenLaas=()=>{mem.set(null);location.reload()};
 
+  /* ikonet og navnet til hjemmeskærmen skal også stå i appens hoved */
+  const hoved=[...document.querySelectorAll('[data-app]')].map(e=>e.outerHTML).join('\n');
   document.open();new MutationObserver(l=>{for(const m of l)m.addedNodes.forEach(look)}).observe(document,{childList:true,subtree:true});
-  document.write(marks(A.html));document.close()}
+  document.write(marks(A.html).replace(/<link rel="icon"[^>]*>/,()=>hoved));document.close();gemmer()}
 
 /* ---------- kodeordet ---------- */
 const wrong=e=>e?.name==='OperationError',bad=e=>say(wrong(e)?'Det kodeord passer ikke. Prøv igen.':'Siden kunne ikke hentes. Tjek forbindelsen, og prøv igen.',true);
 $('v').onclick=()=>{const s=$('p').type==='password';$('p').type=s?'text':'password';$('v').textContent=s?'Skjul':'Vis';$('v').setAttribute('aria-pressed',s);$('p').focus()};
 $('k').onsubmit=async e=>{e.preventDefault();$('g').disabled=true;say('Åbner…');
-  try{const [f,raw]=await fromWord($('p').value);mem.set($('h').checked?f+':'+btoa(String.fromCharCode(...raw)):null);await enter(f,raw)}
+  try{const [f,raw]=await fromWord($('p').value);$('h').checked?husk(f,raw):mem.set(null);await enter(f,raw)}
   catch(x){$('g').disabled=false;bad(x);$('p').select()}};
+/* telefonen husker nøglen og et mærke fra låsen. Mærket skifter kun med kodeordet, så efter et skift bliver der spurgt igen */
+const maerke=f=>(f==='app.laast'?C.laas:C.sider?.[f]||'').slice(0,12),husk=(f,raw)=>mem.set([f,btoa(String.fromCharCode(...raw)),maerke(f)].join(':'));
 const old=mem.get();
-if(old){$('k').hidden=true;$('i').textContent='Åbner…';const m=/^(?:([\w.]+):)?(.*)$/.exec(old);enter(m[1]||'app.laast',un(m[2])).catch(e=>{$('k').hidden=false;$('i').textContent='Siden er kun til familien. Skriv kodeordet, som du har fået.';
-  if(wrong(e)){mem.set(null);say('Kodeordet er blevet skiftet. Skriv det nye.',true)}else bad(e)})}
+if(old){const p=old.split(':'),[f,n,mk]=p.length>1?p:['app.laast',old],nyt=mk&&mk!==maerke(f),frem=()=>{$('k').hidden=false;$('i').textContent='Siden er kun til familien. Skriv kodeordet, som du har fået.'},skiftet=()=>{mem.set(null);say('Kodeordet er blevet skiftet. Skriv det nye.',true)};
+  if(nyt)skiftet();else{$('k').hidden=true;$('i').textContent='Åbner…';const raw=un(n);enter(f,raw).then(()=>mk||husk(f,raw)).catch(e=>{frem();wrong(e)?skiftet():bad(e)})}}
 })();
