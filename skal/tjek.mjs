@@ -28,7 +28,7 @@ export function tjek(P,godkendt={}){
     for(const [k,t] of [['born','fødslen'],['died','døden']]){const e=(p.ev||[]).filter(e=>e.k===k);if(e.length>1)f('dobbelt',i,t+' står to gange i ev');for(const x of e)if(x.y!==p[k])f('ev-dato',i,`${t} er ${p[k]||'tom'} på kortet og ${x.y} i ev, så kilden vises ikke`)}
     const E=(p.ev||[]).filter(e=>!e.k&&e.t);
     for(const [n,e] of E.entries()){const A=alder(p.born,e.y),x=dag(e.y),d=dag(p.died);
-      if(!aar(e.y)||!e.src?.u)f('ev-skjult',i,`”${e.t}” mangler år eller kilde og vises ikke`);
+      if(!aar(e.y)||!e.src?.u&&!e.src?.fam)f('ev-skjult',i,`”${e.t}” mangler år eller kilde og vises ikke`);
       if(A!==null&&A<0&&!cirka(p.born))f('før-fødsel',i,`”${e.t}” ${e.y}`);
       if(p.died&&!cirka(p.died)&&!EFTER.test(e.t)&&(aar(e.y)>aar(p.died)||x&&d&&x.t>d.t))f('efter-død',i,`”${e.t}” ${e.y}`);
       for(const o of E.slice(n+1))if(aar(o.y)===aar(e.y)){const u=ord(e.t),v=ord(o.t),fl=[...u].filter(w=>v.has(w)).length,to=dag(e.y)&&dag(o.y)&&e.y!==o.y;if(!to&&(slags(e.t)&&slags(e.t)===slags(o.t)||u.size&&v.size&&fl/Math.min(u.size,v.size)>=.6))f('dobbelt',i,`”${e.t}” (${e.y}) og ”${o.t}” (${o.y})`)}}
