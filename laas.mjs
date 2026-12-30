@@ -40,8 +40,10 @@ function byg(c){
     .replace(/<script src="([\w-]+\.js)"(?: defer)?><\/script>/g,(m,f)=>`<script>\n${ret(f,tekst('app/'+f)).replace(/<\/script/gi,'<\\/script')}\n</script>`);
     for(const m of html.matchAll(/<(?:script|link)[^>]*(?:src|href)="(?!f\/f\.css|data:)([^"]+)"/g))stop('Filen kan ikke komme med på siden: '+m[1]+'. Læg css- og js-filer direkte i ulaast/app/, og hent intet udefra.');return html};
   const gem=(f,indhold)=>{const n=bundtNoegle(k,f),F=path.join(R,f),z=gzipSync(JSON.stringify(indhold),{level:9});if(fs.existsSync(F)&&proev(()=>pakUd(n,fs.readFileSync(F)).b.equals(z)))return;fs.writeFileSync(F,pak(n,f,z))};
-  gem('app.laast',{html:saml((f,t)=>t),data:{people:personer(),story:{},leads:{}},filer});
-  for(const [nr,side] of Object.entries(SIDER)){const f=nr+'.laast';if(c.sider?.[f])gem(f,udgave({side,personer:personer(),filer,saml,tekst,valg:JSON.parse(tekst('sider.json'))}));else fs.rmSync(path.join(R,f),{force:true})}}
+  /* skal være der fra begyndelsen, ellers kommer knapperne på kortene først senere */
+  const med=u=>({...u,tekst:{...u.tekst,'postkasse.json':tekst('app/postkasse.json')}});
+  gem('app.laast',med({html:saml((f,t)=>t),data:{people:personer(),story:{},leads:{}},filer}));
+  for(const [nr,side] of Object.entries(SIDER)){const f=nr+'.laast';if(c.sider?.[f])gem(f,med(udgave({side,personer:personer(),filer,saml,tekst,valg:JSON.parse(tekst('sider.json'))})));else fs.rmSync(path.join(R,f),{force:true})}}
 function laas(){
   const findes=new Set();let n=0;
   for(const p of kildefiler()){const f=navn(k,p),q=path.join(R,'d',f),b=fs.readFileSync(lokal(p));findes.add(f);const g=fs.existsSync(q)&&fs.readFileSync(q);if(g&&pakUd(k,g,f).b.equals(b)&&(!hentes(p)||harEgen(k,g,f)))continue;fs.writeFileSync(q,pakFil(k,p,b));n++}

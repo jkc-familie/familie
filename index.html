@@ -67,13 +67,16 @@ async function fromWord(w){
 
 const later=ms=>new Promise(y=>setTimeout(y,ms));
 /* bag ? står en version, der skifter med indholdet, så en fil, browseren har i forvejen, er altid den rigtige */
-async function file(u,key,cache='force-cache'){
+async function file(u,key,cache='force-cache',set){
   for(let i=0;;i++){let r;try{r=await net(u,{cache})}catch(e){if(i>2)throw Error('net');await later(600*(i+1));continue}
-    if(r.ok){const b=new Uint8Array(await open(key,new Uint8Array(await r.arrayBuffer())));return b.subarray(2+b[0]*256+b[1])} /* først står filens sti */
+    if(r.ok){const l=new Uint8Array(await r.arrayBuffer());set?.(l);const b=new Uint8Array(await open(key,l));return b.subarray(2+b[0]*256+b[1])} /* først står filens sti */
     if(r.status===404)throw Error('404');if(i>2)throw Error('net');await later(600*(i+1))}}
 const unzip=async b=>new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
 
-async function enter(f,raw){run(JSON.parse(await unzip(await file(f,await aes(raw,['decrypt']),'no-cache'))))}
+/* filens første 12 byte er nye, hver gang den bliver låst igen. Appen (telefon.js) bruger dem til at se, om der er kommet en nyere udgave */
+const maerkeAf=b=>btoa(String.fromCharCode(...b.subarray(0,12)));
+async function enter(f,raw){const b=await file(f,await aes(raw,['decrypt']),'no-cache',l=>window.slaegtUdgave={mit:maerkeAf(l),
+  nu:async()=>{const r=await net(f,{cache:'no-store',headers:{Range:'bytes=0-11'}});return r.ok?maerkeAf(new Uint8Array(await r.arrayBuffer())):''},husket:()=>!!mem.get()});run(JSON.parse(await unzip(b)))}
 
 /* ---------- som app på telefonen ---------- */
 /* Android spørger her, om siden må installeres. Appen bruger svaret i sin egen knap (telefon.js) */
