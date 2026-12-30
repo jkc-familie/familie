@@ -46,7 +46,7 @@ Siden, familien åbner, er `app.laast`. Den bygges kun, når der låses på `mai
 1. Kør `git pull` og `node laas-op.mjs` lige før, du retter, og læs personens fil igen. Ret kun de felter, det handler om, og bevar resten.
 2. Behold filernes form: indrykning på ét mellemrum, felterne i alfabetisk orden, æ, ø og å skrevet direkte, og et linjeskift til sidst.
 3. En ny person får det næste ledige id af samme slags. Et nyt billede hedder de første 32 tegn af filens sha256, `blob/<32 tegn>.jpg`, og skal være en jpg.
-4. `node laas.mjs "Nye fund"`. Er en anden kommet først, henter scriptet det ind og prøver igen. Er samme person rettet to steder på en måde, der ikke kan samles, ligger den anden udgave ved siden af som `.deres`. Behold begges oplysninger, slet `.deres`-filen, og kør igen.
+4. `node laas.mjs "Nye fund"`. Den stopper, hvis noget ser forkert ud for en gæst: umulige datoer og aldre, det samme punkt to gange på tidslinjen, samme portræt eller person to steder, eller to pladser for samme ane, der ikke er ens (`skal/tjek.mjs`). Ret fejlen. Er det rigtigt alligevel, så skriv det i `ulaast/godkendt.json` med en begrundelse. Er en anden kommet først, henter scriptet det ind og prøver igen. Er samme person rettet to steder på en måde, der ikke kan samles, ligger den anden udgave ved siden af som `.deres`. Behold begges oplysninger, slet `.deres`-filen, og kør igen.
 
 **Samle en gren.** På et ajourført `main`: `git fetch`, `node laas-op.mjs --flet origin/<gren>`, prøv appen, og kør `node laas.mjs "Samlet: <emne>"`. Åbne filer, som grenen har ændret, kommer ikke med af sig selv.
 

@@ -52,7 +52,7 @@ export function flet(k,base,deres){
 export const uafklaret=()=>kildefiler().filter(p=>p.endsWith('.deres'));
 
 /* ---------- tjek: intet ulåst må komme med ---------- */
-const AABNE=/^(index\.html|README\.md|AGENTS\.md|laas\.mjs|laas-op\.mjs|vis\.mjs|\.nojekyll|\.gitignore|\.gitattributes|skal\/(index\.html|laas\.js|faelles\.mjs|sider\.mjs)|f\/(f\.css|[\w-]+\.woff2)|sw\.js|app\.webmanifest|i\/(ikon|maske)-\d+\.png)$/;
+const AABNE=/^(index\.html|README\.md|AGENTS\.md|laas\.mjs|laas-op\.mjs|vis\.mjs|\.nojekyll|\.gitignore|\.gitattributes|skal\/(index\.html|laas\.js|faelles\.mjs|sider\.mjs|tjek\.mjs)|f\/(f\.css|[\w-]+\.woff2)|sw\.js|app\.webmanifest|i\/(ikon|maske)-\d+\.png)$/;
 const BUNDT=/^(app|[12])\.laast$/;
 /* siderne: hele appen, og en udgave til hver side af familien (1 = fars, 2 = mors) med sin egen nøgle. Hver af dem har sit eget kodeord */
 export const SIDER={1:'r',2:'b'},bundtNoegle=(k,f)=>f==='app.laast'?k:under(k,'side:'+f);

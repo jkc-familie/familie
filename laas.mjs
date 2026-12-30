@@ -4,7 +4,7 @@
 //   node laas.mjs "Kort besked" --slet        når filer med vilje er fjernet fra ulaast/
 //   KODEORD='…' node laas.mjs "Nyt kodeord" --nyt-kodeord   kun Claude, på main. Med --udgave=1 eller --udgave=2 er det kodeordet til én side af familien
 import fs from 'node:fs';import path from 'node:path';import {gzipSync} from 'node:zlib';import {execFileSync} from 'node:child_process';
-import {R,stop,sha,git,gitt,proev,pak,pakFil,harEgen,hentes,filNoegle,bundtNoegle,SIDER,pakUd,navn,lokal,kildefiler,personer,tilstand,gemTilstand,flet,uafklaret,tjekFiler,tjekTekst,hentBlobs,forside,skrivForside,nytKodeord} from './skal/faelles.mjs';import {udgave} from './skal/sider.mjs';
+import {R,stop,sha,git,gitt,proev,pak,pakFil,harEgen,hentes,filNoegle,bundtNoegle,SIDER,pakUd,navn,lokal,kildefiler,personer,tilstand,gemTilstand,flet,uafklaret,tjekFiler,tjekTekst,hentBlobs,forside,skrivForside,nytKodeord} from './skal/faelles.mjs';import {udgave} from './skal/sider.mjs';import {tjek} from './skal/tjek.mjs';
 const arg=process.argv.slice(2),t=tilstand(),k=t&&Buffer.from(t.noegle,'base64');
 
 /* ---------- git spørger her, før noget bliver gemt eller sendt ---------- */
@@ -27,7 +27,10 @@ function tjekPersoner(){
   for(const f of fs.readdirSync(lokal('personer')).filter(f=>!f.startsWith('.'))){const id=/^([a-z]\d+)\.json$/.exec(f)?.[1];if(!id){fejl.push(f+': filen skal hedde som a123.json');continue}try{P[id]=JSON.parse(fs.readFileSync(lokal('personer/'+f),'utf8'))}catch(e){fejl.push(f+': er ikke gyldig JSON')}}
   for(const [id,p] of Object.entries(P)){if(typeof p.name!=='string')fejl.push(id+': mangler name');for(const h of new Set(JSON.stringify(p).match(/\b[\da-f]{32}\b/g)||[]))if(!B.has(h+'.jpg'))fejl.push(`${id}: blob/${h}.jpg findes ikke`);
     for(const q of Object.keys(p.led||{}).concat(p.of||[]))if(typeof q==='string'&&!P[q])fejl.push(`${id}: peger på ${q}, som ikke findes`)}
-  if(fejl.length)stop(fejl.slice(0,10).join('\n')+`\n${fejl.length} fejl i personerne. Intet er lagt op.`)}
+  if(fejl.length)stop(fejl.slice(0,10).join('\n')+`\n${fejl.length} fejl i personerne. Intet er lagt op.`)
+  const g=lokal('godkendt.json'),r=tjek(P,fs.existsSync(g)?JSON.parse(fs.readFileSync(g,'utf8')):{});
+  if(r.overfloedige.length)console.log('Kan slettes i ulaast/godkendt.json: '+r.overfloedige.join(', '));
+  if(r.fejl.length)stop(r.fejl.slice(0,15).join('\n')+`\n${r.fejl.length} ting ser forkerte ud for en gæst. Ret dem. Er en af dem rigtig alligevel, så skriv den med en begrundelse i ulaast/godkendt.json, for eksempel {"${r.fejl[0].split(':')[0]}": "hvorfor"}. Intet er lagt op.`)}
 
 /* ---------- siden, som familien åbner: app.laast. Den bygges kun på main, så grene ikke støder sammen ---------- */
 function stoerrelse(b){let i=2;while(i<b.length){if(b[i]!==255){i++;continue}const m=b[i+1];if(m>=0xc0&&m<=0xcf&&![0xc4,0xc8,0xcc].includes(m))return[b.readUInt16BE(i+7),b.readUInt16BE(i+5)];if(m===255||m>=0xd0&&m<=0xd9){i+=m===255?1:2;continue}i+=2+b.readUInt16BE(i+2)}return[4,3]}
