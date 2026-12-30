@@ -29,7 +29,7 @@ Kræver Git og Node. Der skal ikke installeres andet.
 
 ## Hvad ligger hvor i `ulaast/`
 
-- `app/index.html`: siden, træet, kortet og personkortene. `bevaegelse`: Slægten i bevægelse. `fortaelling`: fortællingen og tidslinjen. `hvem`: ”Hvem er du?”. `fuld`: fuld skærm. `telefon`: fanerne i bunden på telefonen, og vejledningen til at lægge siden på hjemmeskærmen.
+- `app/index.html`: siden, træet, kortet og personkortene. `bevaegelse`: Slægten i bevægelse. `fortaelling`: fortællingen og tidslinjen. `hvem`: ”Hvem er du?”. `fuld`: fuld skærm. `telefon`: fanerne i bunden på telefonen, og vejledningen til at lægge siden på hjemmeskærmen. `foreslaa`: ”Ved du mere?” på kortene, hvor familien sender forslag og billeder. De lander låst i en postkasse uden for siden og ændrer ikke noget her. `app/postkasse.json` må ikke ændres eller kopieres ud af `ulaast/`.
 - `personer/<id>.json`: én fil pr. person. `blob/<id>.jpg`: billederne, som appen henter på `/_blob/<id>`.
 - `fund/`: nye oplysninger, der venter på kontrol.
 
