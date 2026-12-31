@@ -5,7 +5,7 @@ import vm from 'node:vm';import {stop} from './faelles.mjs';
 
 /* r = kun fars side, b = kun mors side, '' = begge (Jens, hans søskende og forældre, partnere og børn) */
 export function sideAf(P){
-  const S={},find=(i,set)=>{if(/^a\d+$/.test(i)){let n=BigInt(i.slice(1));if(n<4n)return'';while(n>3n)n/=2n;return n===2n?'r':'b'}
+  const S={},find=(i,set)=>{if(/^[aq]\d+$/.test(i)){let n=BigInt(i.slice(1));if(n<4n)return'';while(n>3n)n/=2n;return n===2n?'r':'b'}
     if(i[0]!=='x')return'';const o=P[i]?.of;if(o==='a2')return'r';if(o==='a3')return'b';if(!o||set.includes(o))stop(`${i}: kan ikke se, hvilken side af familien personen hører til. Feltet of mangler.`);return find(o,[...set,i])};
   for(const i in P)S[i]=find(i,[]);return S}
 
@@ -78,7 +78,7 @@ export function udgave({side,personer:P,filer,saml,tekst,valg}){
 
   /* ---------- sidste kontrol: et nummer eller et ord fra den anden side stopper det hele ---------- */
   const ude=new Set(Object.keys(P).filter(i=>!ind(i)&&i!=='a14303995656'&&(i[0]!=='a'||BigInt(i.slice(1))>31n))),helt=html+'\n'+JSON.stringify(folk)+'\n'+Object.values(json).join('\n'),fejl=new Set;
-  for(const m of helt.matchAll(/(?<=["'`| ])[ax]\d+(?=["'`| :])/g))if(ude.has(m[0])&&!(m[0].length<4&&!/["'`]/.test(helt[m.index-1])))fejl.add('nummeret '+m[0]+': '+helt.slice(Math.max(0,m.index-50),m.index+50));
+  for(const m of helt.matchAll(/(?<=["'`| ])[aqx]\d+(?=["'`| :])/g))if(ude.has(m[0])&&!(m[0].length<4&&!/["'`]/.test(helt[m.index-1])))fejl.add('nummeret '+m[0]+': '+helt.slice(Math.max(0,m.index-50),m.index+50));
   for(const r of ord)for(const m of helt.matchAll(new RegExp(r,'g')))fejl.add(helt.slice(Math.max(0,m.index-60),m.index+60).replace(/\n/g,' '));
   if(fejl.size)stop(`Udgaven til ${side==='r'?'fars':'mors'} side nævner den anden side ${fejl.size} steder. Ret teksten, eller tilføj den til ulaast/sider.json:\n`+[...fejl].slice(0,12).join('\n'));
   return{html,data:{people:folk,story:{},leads:{}},filer:F2,tekst:json}}
