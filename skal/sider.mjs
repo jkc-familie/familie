@@ -31,10 +31,10 @@ export function udgave({side,personer:P,filer,saml,tekst,valg}){
   for(const i of gaest){if(!P[i])stop(`${i} står under med i ulaast/sider.json, men findes ikke.`);
     const p=structuredClone(P[i]),nej=s=>ord2.some(r=>r.test(s)),uden=x=>JSON.stringify({...x,by:'',lic:''});
     for(const f in p)if(f==='note')p.note=byt(i,p.note).split('\n\n').map(a=>saetninger(a).filter(q=>!nej(q)).join(' ')).filter(Boolean).join('\n\n');
-      else if(Array.isArray(p[f]))p[f]=p[f].map(x=>x&&x.t&&f==='pics'?{...x,t:byt(i,x.t)}:x).filter(x=>!nej(uden(x)));else if(f==='led')p.led={};
+      else if(Array.isArray(p[f]))p[f]=p[f].map(x=>x&&x.t&&f==='pics'?{...x,t:byt(i,x.t),...(x.mk?{mk:x.mk.filter(m=>!m.i||med(m.i))}:{})}:x).filter(x=>!nej(uden(x)));else if(f==='led')p.led={};
     folk[i]=p}
   for(const i in P)if(ind(i)){const p=structuredClone(P[i]);for(const f in p){
-      if(typeof p[f]==='string'&&f!=='name')p[f]=byt(i,p[f]);else if(f==='pics')p.pics=p.pics.map(x=>x.t?{...x,t:byt(i,x.t)}:x);
+      if(typeof p[f]==='string'&&f!=='name')p[f]=byt(i,p[f]);else if(f==='pics')p.pics=p.pics.map(x=>x.t?{...x,t:byt(i,x.t),...(x.mk?{mk:x.mk.filter(m=>!m.i||med(m.i))}:{})}:x);
       if(f==='name')continue;if(typeof p[f]==='string')p[f]=rens(p[f],f==='note'?V.udelad?.[i]:[]);
       else if(Array.isArray(p[f]))p[f]=p[f].filter(x=>!ramt(JSON.stringify(x)));
       else if(f==='led')p.led=Object.fromEntries(Object.entries(p.led).filter(([q])=>med(q)).map(([q,l])=>[q,{...l,...(l.w?{w:rens(l.w)}:{}),...(l.src&&ramt(JSON.stringify(l.src))?{src:undefined}:{})}]))}
