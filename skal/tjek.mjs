@@ -12,10 +12,10 @@ export function tjek(P,godkendt={}){
   const fejl=[],brugt=new Set(),f=(regel,i,s)=>{const n=regel+' '+i;if(godkendt[n])brugt.add(n);else fejl.push(`${n}: ${s}`)};
   const NU=Date.now()+864e5,findes=q=>!!P[q],par=q=>q[0]+(num(q)>>1);
   const partner=i=>Object.keys(P).filter(x=>P[x].of===i&&/^(partner|kæreste|mand|kone)$/i.test(P[x].rel||'')),memo={};
-  const foraeldre=i=>memo[i]??=(()=>{const p=P[i];if(/^[ab]\d/.test(i))return[i[0]+2*num(i),i[0]+(2*num(i)+1)].filter(findes);
+  const foraeldre=i=>memo[i]??=(()=>{const p=P[i];if(/^[abq]\d/.test(i))return[i[0]+2*num(i),i[0]+(2*num(i)+1)].filter(findes);
     if(i[0]!=='x'||!P[p.of])return[];if(/^(søn|datter|barn)$/i.test(p.rel||''))return[p.of,...partner(p.of)];
     if(/^halv/i.test(p.rel||''))return p.via&&P[p.via]?[p.via]:[];return/^(søster|bror)$/i.test(p.rel||'')?foraeldre(p.of):[]})();
-  const mor=q=>/^[ab]\d/.test(q)&&q!=='a1'?num(q)%2===1:null;
+  const mor=q=>/^[abq]\d/.test(q)&&q!=='a1'?num(q)%2===1:null;
   /* den samme ane på flere pladser: samme regel som twins() i appen */
   const tv={},navne={};for(const q of Object.keys(P).filter(q=>/^a\d+$/.test(q)).sort((a,b)=>num(a)-num(b))){const a=P[q],l=navne[a.name]??=[],g=l.find(([o])=>{const b=P[o];return b.born&&b.born===a.born&&(dag(a.born)||b.died&&b.died===a.died)||b.note===a.note&&(a.note||'').length>60||num(o)%2===num(q)%2&&tv[par(o)]&&tv[par(o)]===tv[par(q)]});if(g){g.push(q);tv[q]=g}else l.push(tv[q]=[q])}
   /* navnene på en kirkebogsside peger på hver sin plads */
